@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Hero {
+  id            String   @id @default(cuid())
+  heroName      String   @unique
+  mlid          String   @unique
+  uid           String   @unique
+  slug          String   @unique
+  heroIcon      String
+  portrait      String?
+  releaseYear   String?
+  laning        String[]
+  heroClass     String
+  speciality    String[]
+  discordmoji   String?
+
+  skills        Skill[]
+  counters      Counter[] @relation("HeroCounters")
+  counteredBy   Counter[] @relation("CounterHeroes")
+  synergies     Synergy[] @relation("HeroSynergies")
+  synergyOf     Synergy[] @relation("SynergyHeroes")
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([heroClass])
+  @@index([uid])
+}
+
+model Skill {
+  id          String  @id @default(cuid())
+  heroId      String
+  name        String
+  type        String
+  description String?
+  cooldown    String?
+  damage      String?
+  icon        String?
+
+  hero        Hero    @relation(fields: [heroId], references: [id], onDelete: Cascade)
+
+  @@index([heroId])
+}
+
+model Item {
+  id           String  @id @default(cuid())
+  itemName     String  @unique
+  itemId       String  @unique
+  icon         String
+  itemTier     String
+  itemCategory String
+  cost         String?
+  summary      String?
+
+  modifiers    ItemModifier[]
+  passives     ItemPassive[]
+  buildPath    BuildPath[]
+
+  @@index([itemCategory])
+}
+
+model ItemModifier {
+  id     String @id @default(cuid())
+  itemId String
+  stat   String
+  value  String
+
+  item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+model ItemPassive {
+  id          String @id @default(cuid())
+  itemId      String
+  name        String
+  description String
+  type        String @default("unique_passive")
+
+  item        Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+model BuildPath {
+  id        String @id @default(cuid())
+  itemId    String
+  component String
+  cost      String?
+
+  item      Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+model Counter {
+  id            String  @id @default(cuid())
+  heroId        String
+  counterHeroId String
+  score         Float   @default(0)
+  reason        String?
+  winRate       Float?
+
+  hero          Hero    @relation("HeroCounters", fields: [heroId], references: [id], onDelete: Cascade)
+  counterHero   Hero    @relation("CounterHeroes", fields: [counterHeroId], references: [id], onDelete: Cascade)
+
+  @@unique([heroId, counterHeroId])
+  @@index([heroId])
+  @@index([counterHeroId])
+}
+
+model Synergy {
+  id          String  @id @default(cuid())
+  heroId      String
+  synergyId   String
+  score       Float   @default(0)
+  reason      String?
+
+  hero        Hero    @relation("HeroSynergies", fields: [heroId], references: [id], onDelete: Cascade)
+  synergyHero Hero    @relation("SynergyHeroes", fields: [synergyId], references: [id], onDelete: Cascade)
+
+  @@unique([heroId, synergyId])
+  @@index([heroId])
+}
+
+model Emblem {
+  id          String         @id @default(cuid())
+  emblemName  String         @unique
+  emblemRole  String         @unique
+  emblemId    String         @unique
+  icon        String
+  modifiers   Json?
+  talents     EmblemTalent[]
+}
+
+model EmblemTalent {
+  id             String  @id @default(cuid())
+  emblemId       String
+  tier           Int
+  name           String
+  icon           String?
+  passiveAbility String?
+  modifiers      Json?
+
+  emblem         Emblem  @relation(fields: [emblemId], references: [id], onDelete: Cascade)
+
+  @@index([emblemId])
+}
